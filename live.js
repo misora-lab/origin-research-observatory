@@ -29,11 +29,17 @@ export async function fetchCSV(key,ms=9000){
   finally{clearTimeout(t)}
 }
 const CIRC='①②③④⑤⑥⑦⑧⑨';
+// The latest stage = the last line that names a stage (①〜⑨ or Step N); use the first stage mark in it.
+function stageLine(cur){
+  const lines=String(cur||'').split(/\n/).map(l=>l.replace(/【[^】]*】/g,'').trim()).filter(l=>/[①-⑨]|Step\s*\d/i.test(l));
+  const l=lines.at(-1)||'';const i=l.search(/[①-⑨]|Step\s*\d/i);return i<0?'':l.slice(i);
+}
 export function parseReach(cur){
-  const s=String(cur||'');const m=s.match(/[①-⑨]/);if(m)return {reach:CIRC.indexOf(m[0])+1,total:9};
-  const st=s.match(/Step\s*(\d+)/i);if(st)return {reach:Number(st[1]),total:5};
+  const s=stageLine(cur);const m=s.match(/^[①-⑨]/);if(m)return {reach:CIRC.indexOf(m[0])+1,total:9};
+  const st=s.match(/^Step\s*(\d+)/i);if(st)return {reach:Number(st[1]),total:5};
   return null;
 }
+export const stageText=cur=>stageLine(cur)||String(cur||'');
 const first=(s,n)=>{s=String(s||'').split(/[。／\n]/)[0].trim();return s.length>n?s.slice(0,n-1)+'…':s};
 const num=v=>v===''||v==null||isNaN(Number(v))?null:Number(v);
 export function jstToday(){return new Date(Date.now()+9*3600e3).toISOString().slice(0,10)}
@@ -52,8 +58,8 @@ export function mergeLive(D,T,order,trunkName,live){
       const moved=!last||reach!==last.reach||(r.status==='完了')!==(t.status==='完了');
       Object.assign(t,{name:r.name||t.name,knowledgeId:r.knowledgeId||t.knowledgeId||null,status:r.status,docs:num(r.docs),read:num(r.read),
         next:first(r.next,64)||t.next});
-      if(moved||!t.stage)t.stage=first(r.current,40);
-      if(moved){D.events.push({date,id:r.id,title:first(r.current,40),detail:'研究台帳の現在地より',status:r.status,reach,live:true});changed.push(r.id)}
+      if(moved||!t.stage)t.stage=first(stageText(r.current),40);
+      if(moved){D.events.push({date,id:r.id,title:first(stageText(r.current),40),detail:'研究台帳の現在地より',status:r.status,reach,live:true});changed.push(r.id)}
     }
     D.events.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
   }
