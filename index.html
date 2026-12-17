@@ -9,6 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;400;500;600&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
 <body>
 <header class="top">
@@ -26,7 +27,10 @@
 
 <main>
 <section id="stage" class="stage" aria-label="研究の世界">
-  <canvas id="world" aria-label="研究の進み具合を描いた世界" role="img"></canvas>
+  <div id="world" role="img" aria-label="研究の進み具合を描いた3Dの世界"></div>
+  <div id="labels" aria-hidden="true"></div>
+  <div class="views"><button id="vAll" aria-pressed="true">全体を見る</button><button id="vNear" aria-pressed="false">研究に寄る</button></div>
+  <p id="glmsg" class="glmsg" hidden></p>
   <div class="veil" aria-hidden="true"></div>
 
   <div class="hud-title">
@@ -36,7 +40,7 @@
   </div>
 
   <aside class="hud-metrics" aria-label="研究の計器">
-    <div class="m"><span>着手した研究</span><b data-k="started">0</b><i id="startedSub">件</i></div>
+    <div class="m"><span>着手した研究項目</span><b data-k="started">0</b><i id="startedSub">件</i></div>
     <div class="m"><span>完了した研究</span><b data-k="complete">0</b><i>件</i></div>
     <div class="m"><span>到達工程の合計</span><b data-k="reach">0</b><i id="reachSub">工程</i></div>
     <div class="m"><span>論文・一次資料</span><b data-k="docs">—</b><i id="docsSub">件</i></div>
@@ -92,7 +96,7 @@
   <div>
     <h2>数字の出どころ</h2>
     <ul class="defs">
-      <li><b>都市の区画</b>セマンティックツリー基本階層の <span id="cityItems">—</span> 項目。建物が建つのは着手した研究だけです。</li>
+      <li><b>都市の区画・知識体系の点・計器の目盛り</b>セマンティックツリー基本階層の <span id="cityItems">—</span> 項目（葉416を区画に、幹・枝を地区と通りに）。建物が建ち、点が光るのは着手した研究とその上位の枝だけです。</li>
       <li><b>建物の階数</b>その研究が到達した工程数。完成した研究は灯りが入り、進行中は最上階が足場のままです。</li>
       <li><b>知識Node</b>知識倉庫の索引に登録日があるもの。過去の日付では、その日までに登録されたものだけを出します。</li>
       <li><b>資料数</b>研究テーマ別の合計。過去の日付ごとの件数は記録がないため「—」にしています。</li>
@@ -106,6 +110,6 @@
   </div>
 </footer>
 </main>
-<script src="app.js"></script>
+<script type="module" src="app.js"></script>
 </body>
 </html>
