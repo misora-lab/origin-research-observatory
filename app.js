@@ -5,6 +5,7 @@ import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {LIVE_BASE,fetchCSV,mergeLive} from './live.js';
 
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -438,11 +439,40 @@ $('#vAll').onclick=()=>setView('all');$('#vNear').onclick=()=>setView('near');
 addEventListener('keydown',e=>{if(e.target.closest('input'))return;if(e.key==='ArrowLeft')setDay(di-1);if(e.key==='ArrowRight')setDay(di+1);if(['1','2','3'].includes(e.key))setWorld(['city','origin','core'][e.key-1])});
 addEventListener('claude:export',e=>e.detail?.setRows?.('#nodes',D?D.nodes.map(n=>({ID:n.id,タイトル:n.title,層:n.layer,状態:n.status,登録日:n.date,テーマ:n.theme,リンク:n.url})):[]));
 
-Promise.all([fetch('data.json').then(r=>r.json()),fetch('tree.json').then(r=>r.json())]).then(([data,tree])=>{
-  D=data;T=prepTree(tree);days=span(D.start,D.snapshot);
-  $('#slider').max=days.length-1;$('#asof').textContent=dot(D.snapshot);$('#goal').textContent=D.goal.replace(/。$/,'');
-  $('#tlStart').textContent=md(D.start)+' 研究開始';$('#tlEnd').textContent=md(D.snapshot)+' 最新の記録';
+/* ---------- boot: real progress per source, world-specific loading screen ---------- */
+const boot={el:$('#boot'),t0:performance.now(),
+  set(k,state,txt){const li=this.el?.querySelector('[data-s="'+k+'"]');if(!li)return;li.className=state;if(txt!=null)li.querySelector('em').textContent=txt;
+    const all=[...this.el.querySelectorAll('.boot-steps li')],n=all.filter(x=>/ok|miss/.test(x.className)).length;
+    this.el.style.setProperty('--p',(n/all.length).toFixed(3));this.el.querySelector('.boot-num').textContent=n+' / '+all.length;
+    const vis=[...this.el.querySelectorAll('.bv [data-i]')];vis.forEach(v=>v.classList.toggle('on',Number(v.dataset.i)<Math.round(n/all.length*vis.length)))},
+  done(){if(!this.el)return;const wait=Math.max(0,(reduce?0:900)-(performance.now()-this.t0));
+    setTimeout(()=>{this.el.classList.add('gone');setTimeout(()=>this.el.remove(),reduce?0:900)},wait)}};
+const SRC=[['themes','研究台帳'],['nodes','知識倉庫'],['obl','OBL記録']];
+async function load(){
+  boot.set('base','run','読み込み中');
+  const [data,tree]=await Promise.all([fetch('data.json',{cache:'no-store'}).then(r=>r.json()),fetch('tree.json').then(r=>r.json())]);
+  D=data;T=prepTree(tree);boot.set('base','ok','504項目');
+  const live={};let got=0;
+  await Promise.all(SRC.map(async([k,label])=>{
+    if(!LIVE_BASE){boot.set(k,'miss','未接続');return}
+    boot.set(k,'run','取得中');
+    try{live[k]=await fetchCSV(k);got++;boot.set(k,'ok',live[k].length+' 件')}
+    catch(e){console.warn(label,e);boot.set(k,'miss','未取得')}}));
+  if(got)mergeLive(D,T,ORDER,TRUNK_NAME,live);
+  const stamp=new Date(Date.now()+9*3600e3).toISOString().slice(11,16);
+  D.live=got===SRC.length?'all':got?'part':'none';
+  $('#asof').textContent=dot(D.snapshot)+(got?' '+stamp:'');
+  $('#asofLbl').textContent=got===SRC.length?'ライブ取得':got?'一部ライブ':'保存データ';
+  $('.asof').title=got?'研究台帳・知識倉庫・OBL記録の公開用シートを開いた時点で読み込みました（シート側の反映は最大5分ほど遅れます）':'シートを読めなかったため、保存済みのデータ（'+dot(data.snapshot)+'時点）を表示しています';
+  $('.asof').dataset.mode=D.live;
+  boot.set('world','run','構築中');
+  days=span(D.start,D.snapshot);
+  $('#slider').max=days.length-1;$('#goal').textContent=D.goal.replace(/。$/,'');
+  $('#tlStart').textContent=md(D.start)+' 研究開始';$('#tlEnd').textContent=md(D.snapshot)+' 最新の記録'+(got===SRC.length?'（ライブ '+stamp+'）':got?'（一部ライブ）':'（保存データ）');
   try{initGL();buildCity();buildOrigin();buildCore();fit()}catch(err){console.error(err);renderer=null;$('#glmsg').hidden=false;$('#glmsg').textContent='この端末では3D表示を開けませんでした。下の一覧で研究の記録を見られます。'}
   sections();setWorld(world,false);setDay(days.length-1);
-  if(renderer)requestAnimationFrame(tick);
-}).catch(err=>{console.error(err);$('#wTag').textContent='データを読み込めませんでした'});
+  if(renderer){renderer.compile?.(scenes[world].scene,scenes[world].cam);requestAnimationFrame(tick)}
+  boot.set('world','ok',renderer?'完了':'一覧のみ');boot.done();
+}
+load().catch(err=>{console.error(err);boot.set('base','miss','読めません');$('#wTag').textContent='データを読み込めませんでした';
+  const b=$('#boot');if(b){b.querySelector('.boot-note').textContent='データを読み込めませんでした。ページを再読み込みしてください。';b.classList.add('err')}});
