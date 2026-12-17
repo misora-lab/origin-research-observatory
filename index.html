@@ -1,63 +1,111 @@
-<!doctype html>
-<html lang="ja">
+<!DOCTYPE html>
+<html lang="ja" data-world="city">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#08090b">
-<meta name="description" content="実際に積み上げた研究を都市・知識ネットワーク・司令室として観測する研究拠点。">
-<title>ORIGIN — Research Observatory</title>
-<link rel="stylesheet" href="./style.css">
-<script src="./app.js" defer></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ORIGIN Research Observatory</title>
+<meta name="claude:search" content="個人の研究の進み具合を、夜の都市・知識のネットワーク・司令室の3つの世界観で眺める黒とシルバーの観測サイト。ボタンで世界観を切り替え、タイムラインで過去の日付の景色に戻れる。研究テーマ、知識Node、観測記録の一覧も見られる。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;400;500;600&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div class="shell">
-<header class="topbar">
-  <a class="wordmark" href="#main" aria-label="ORIGIN ホーム"><span class="logo" aria-hidden="true"><i></i><i></i><i></i></span><span>ORIGIN<span class="wordmark-dot">.</span><small>RESEARCH OBSERVATORY</small></span></a>
-  <nav class="nav" aria-label="ページ内ナビゲーション"><a class="nav-active" href="#main">Overview</a><a href="#research">Research</a><a href="#knowledge">Knowledge</a><a href="#history">History</a></nav>
-  <button class="source-btn" id="sourceBtn" type="button"><span class="status-indicator"></span><span>正本・データ</span><span class="source-chevron">⌘</span></button>
+<header class="top">
+  <a class="brand" href="#stage" aria-label="ORIGIN トップ">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3 28 10v12L16 29 4 22V10z" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M16 3v26M4 10l24 12M28 10 4 22" stroke="currentColor" stroke-width=".6" opacity=".5"/><circle cx="16" cy="16" r="2.2" fill="currentColor"/></svg>
+    <span>ORIGIN<small>Research Observatory</small></span>
+  </a>
+  <nav class="worlds" aria-label="世界観の切り替え">
+    <button id="w-city" data-w="city" aria-pressed="true"><b>Living City</b><span>都市</span></button>
+    <button id="w-origin" data-w="origin" aria-pressed="false"><b>The Origin</b><span>知識体系</span></button>
+    <button id="w-core" data-w="core" aria-pressed="false"><b>Research Core</b><span>司令室</span></button>
+  </nav>
+  <div class="asof">データ取得<strong id="asof">—</strong></div>
 </header>
-<main id="main">
-  <section class="intro"><div><div class="eyebrow"><span class="fine-line"></span> RESEARCH OBSERVATORY <span class="separator">/</span> 研究全体</div><h1>広告費0円で満席<span class="period">。</span></h1></div><div class="intro-date"><span>観測日 / JST</span><strong id="headerDate">2026.12.18</strong><span id="headerStatus">正本取得スナップショット</span></div></section>
-  <section class="observatory" aria-label="研究の可視化">
-    <div class="scene-main">
-      <div class="scene-toolbar"><div class="view-label"><span id="viewKicker">都市</span><h2 id="viewTitle">Living City</h2></div><div class="mode-switch" role="group" aria-label="世界観の切り替え">
-        <button type="button" data-mode="city" aria-pressed="true"><span class="mode-icon city-icon"><i></i><i></i><i></i></span><span>City</span></button>
-        <button type="button" data-mode="origin" aria-pressed="false"><span class="mode-icon origin-icon"><i></i><i></i><i></i></span><span>Origin</span></button>
-        <button type="button" data-mode="core" aria-pressed="false"><span class="mode-icon core-icon"><i></i></span><span>Core</span></button>
-      </div></div>
-      <div class="scene" id="scene">
-        <canvas id="visual" aria-label="研究テーマの進行状況を可視化したインタラクティブな図"></canvas>
-        <div class="scene-overlay"><div class="scene-stat"><span id="sceneCount" class="counter">0</span><span>着手した研究</span></div><span id="sceneLegend" class="scene-legend">全体地図：基本ツリー504項目を基準</span></div>
-        <div class="scene-bottom"><span class="legend-dot complete"></span>完了<span class="legend-dot active"></span>進行・仮完成<span class="legend-dot focus"></span>選択中</div>
-        <div id="tooltip" class="tooltip" hidden></div>
-      </div>
-      <div class="timeline" aria-label="研究タイムライン">
-        <div class="timeline-head"><div><span class="label">RESEARCH TIMELINE</span><h3 id="timelineDate">2026.12.18</h3></div><div class="timeline-btns"><button class="icon-btn" id="prevDate" aria-label="前の日">‹</button><button class="icon-btn" id="playDate" aria-label="研究履歴を再生"><span id="playIcon">▶</span></button><button class="icon-btn" id="nextDate" aria-label="次の日">›</button><button class="now-btn" id="todayBtn">現在に戻る</button></div></div>
-        <div class="range-wrap"><input type="range" id="timelineSlider" min="0" max="9" value="9" step="1" aria-label="研究の観測日を選択"><div id="ticks" class="ticks"></div></div>
-        <div class="timeline-foot"><span id="timelineStart">12/09 研究開始</span><span id="timelineNote">確認できた履歴のみ</span><span id="timelineEnd">12/18 現在</span></div>
+
+<main>
+<section id="stage" class="stage" aria-label="研究の世界">
+  <canvas id="world" aria-label="研究の進み具合を描いた世界" role="img"></canvas>
+  <div class="veil" aria-hidden="true"></div>
+
+  <div class="hud-title">
+    <p id="wTag">研究が積み上がるほど、都市が育つ</p>
+    <h1 id="wName">Living City</h1>
+    <p class="goal">目的地　<strong id="goal">広告費0円で満席</strong></p>
+  </div>
+
+  <aside class="hud-metrics" aria-label="研究の計器">
+    <div class="m"><span>着手した研究</span><b data-k="started">0</b><i id="startedSub">件</i></div>
+    <div class="m"><span>完了した研究</span><b data-k="complete">0</b><i>件</i></div>
+    <div class="m"><span>到達工程の合計</span><b data-k="reach">0</b><i id="reachSub">工程</i></div>
+    <div class="m"><span>論文・一次資料</span><b data-k="docs">—</b><i id="docsSub">件</i></div>
+    <div class="m"><span>知識Node</span><b data-k="nodes">0</b><i>件</i></div>
+    <div class="m"><span>研究時間（OBL）</span><b data-k="hours" data-dec="1">0</b><i id="hoursSub">h</i></div>
+  </aside>
+
+  <div class="hud-focus" id="focus" aria-live="polite"></div>
+
+  <div class="timeline" aria-label="研究の歴史">
+    <div class="tl-head">
+      <div><span>観測日</span><strong id="day">—</strong></div>
+      <p id="delta"></p>
+      <div class="tl-btns">
+        <button id="prev" aria-label="前の日">‹</button>
+        <button id="play" aria-label="研究開始日から再生">▶</button>
+        <button id="next" aria-label="次の日">›</button>
+        <button id="first" class="txt">開始日</button>
+        <button id="now" class="txt">現在</button>
       </div>
     </div>
-    <aside class="inspector" id="inspector" aria-live="polite"></aside>
-  </section>
-  <section class="metric-section" aria-label="研究全体の進捗">
-    <div class="section-heading"><div><span class="label">PROGRESS</span><h2>積み上げた研究</h2></div><span class="section-note" id="metricDate">12/18時点</span></div>
-    <div class="metrics" id="metrics"></div>
-  </section>
-  <section class="research-section" id="research">
-    <div class="section-heading"><div><span class="label">RESEARCH</span><h2>到達した研究テーマ</h2></div><div class="filters" role="group" aria-label="研究の絞り込み"><button type="button" data-filter="all" aria-pressed="true">すべて</button><button type="button" data-filter="active" aria-pressed="false">進行中</button><button type="button" data-filter="complete" aria-pressed="false">完了</button></div></div>
-    <div class="research-grid" id="researchGrid"></div>
-  </section>
-  <section class="knowledge-section" id="knowledge">
-    <div class="section-heading"><div><span class="label">KNOWLEDGE</span><h2>知識Node</h2></div><span class="section-note">索引と草案は別集計</span></div>
-    <div class="knowledge-layout"><div class="knowledge-summary" id="knowledgeSummary"></div><div class="knowledge-list-wrap"><div class="knowledge-list-head"><h3>Node一覧索引</h3><label class="search-wrap"><span aria-hidden="true">⌕</span><input id="nodeSearch" type="search" placeholder="ID・タイトルで検索" aria-label="Nodeを検索"></label></div><div id="nodeList" class="node-list"></div></div></div>
-  </section>
-  <section class="history-section" id="history">
-    <div class="section-heading"><div><span class="label">HISTORY</span><h2>観測記録</h2></div><span id="historyCount" class="section-note"></span></div>
-    <div id="historyList" class="history-list"></div>
-  </section>
+    <input id="slider" type="range" min="0" max="0" value="0" aria-label="観測日を選ぶ">
+    <div class="tl-ends"><span id="tlStart">—</span><span id="tlEnd">—</span></div>
+  </div>
+</section>
+
+<section class="band" id="research">
+  <div class="sec-head">
+    <h2>到達した研究テーマ</h2>
+    <p>最新の記録時点。工程の色は、台帳上の状態をそのまま映しています。</p>
+  </div>
+  <div class="themes" id="themes"></div>
+</section>
+
+<section class="band" id="knowledge">
+  <div class="sec-head">
+    <h2>知識Node</h2>
+    <p id="nodeNote">索引に登録された知識Node。草案は別集計です。</p>
+  </div>
+  <label class="search"><span>Nodeを検索</span><input id="q" type="search" placeholder="例：競合、Instagram、KN-R003"></label>
+  <div class="nodes" id="nodes"></div>
+</section>
+
+<section class="band" id="history">
+  <div class="sec-head">
+    <h2>観測記録</h2>
+    <p>日付のある記録だけを並べています。記録のない日は空白のままです。</p>
+  </div>
+  <ol class="log" id="log"></ol>
+</section>
+
+<footer class="band foot">
+  <div>
+    <h2>数字の出どころ</h2>
+    <ul class="defs">
+      <li><b>都市の区画</b>セマンティックツリー基本階層の <span id="cityItems">—</span> 項目。建物が建つのは着手した研究だけです。</li>
+      <li><b>建物の階数</b>その研究が到達した工程数。完成した研究は灯りが入り、進行中は最上階が足場のままです。</li>
+      <li><b>知識Node</b>知識倉庫の索引に登録日があるもの。過去の日付では、その日までに登録されたものだけを出します。</li>
+      <li><b>資料数</b>研究テーマ別の合計。過去の日付ごとの件数は記録がないため「—」にしています。</li>
+      <li><b>研究時間</b>OBL日次ログの記録日のみ。未報告の日は足していません。</li>
+    </ul>
+  </div>
+  <div>
+    <h2>正本</h2>
+    <div class="links" id="links"></div>
+    <p class="fine">このサイトは研究正本の読み取り専用スナップショットです。数値は自動更新されません。</p>
+  </div>
+</footer>
 </main>
-<footer><div class="footer-brand">ORIGIN<span>.</span></div><div><span id="footerDate">取得日：2026年12月18日 JST</span><span>　/　研究正本の読み取り専用ビジュアル</span></div><button id="footerSources" type="button" class="text-btn">データの定義・出典</button></footer>
-</div>
-<dialog id="detailDialog" class="dialog"><div class="dialog-inner"><button class="dialog-close" aria-label="閉じる" type="button">×</button><div id="detailContent"></div></div></dialog>
-<dialog id="sourcesDialog" class="dialog"><div class="dialog-inner"><button class="dialog-close" aria-label="閉じる" type="button">×</button><span class="label">DATA SOURCES</span><h2>正本と観測データ</h2><p class="dialog-lead">既存の研究台帳を変更せず、到達した研究だけを表示する。</p><div class="notice"><strong>自動同期は未接続</strong><p>現在は2026年12月18日に取得した正本データを使用。Google Driveのライブ接続はこのサイトで利用可能な権限を確認できていないため、同期済みとは表示しません。</p></div><div id="sourceLinks" class="source-links"></div><h3>数値の定義</h3><ul class="definition-list"><li>完了率：全登録テーマ351件（CSV読込時はその登録件数）を基準とする台帳上の完了件数。過去表示にも現在の登録数を比較基準として使用。実店舗効果や独立査読の完了を示さない。</li><li>都市の全体規模：セマンティックツリーの基本階層504項目（根1・幹6・太い枝14・細い枝67・葉416）を基準にした固定地図。着手済みテーマだけを建物化し、未着手の建物は描かない。構造項目と登録研究テーマは異なる単位なので、都市面積は正確な研究完了率ではない。</li><li>到達工程：記録で確認された到達点。旧9工程と新5ステップは進捗率へ換算しない。省略・条件付き完了を含む。</li><li>資料数・全文読了：研究テーマ欄の自動集計の合計。研究間の重複を除いた資料数ではない。</li><li>Node：索引掲載のIDを集計。候補・仮説を含む。R004の草案20件は別集計。</li><li>過去は日付付き記録のみで再構成。過去の正本完全版を保存していたわけではないため、日付の不明な値は表示しない。</li></ul><details class="local-import"><summary>最新の研究台帳CSVを一時表示</summary><p>Google Sheetsの「研究テーマ」タブをCSVでダウンロードし、読み込むと、このブラウザー内で現在表示だけを更新できます。正本への書き込み・データ送信・過去履歴の自動生成は行いません。</p><label class="file-label">研究テーマCSV<input id="csvFile" type="file" accept=".csv,text/csv"></label><div id="importFeedback" role="status" class="section-note"></div><button id="resetImport" type="button" class="secondary-btn" hidden>取得時点のデータに戻す</button></details></div></dialog>
-<noscript>JavaScriptを有効にすると研究の可視化とタイムラインを利用できます。</noscript>
-</body></html>
+<script src="app.js"></script>
+</body>
+</html>
