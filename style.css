@@ -200,3 +200,17 @@ html[data-world=core] .boot-num{right:auto;left:50%;bottom:auto;top:50%;transfor
 @keyframes bootp{50%{opacity:.25;transform:scale(.6)}}
 .asof[data-mode=none] strong,.asof[data-mode=part] strong{color:#c9a27a}
 @media (prefers-reduced-motion:reduce){.boot,.boot *{transition:none!important;animation:none!important}}
+
+/* ---------- instrument "status" animation ---------- */
+.m{position:relative}
+.m b.scr{color:var(--acc);text-shadow:0 0 12px var(--acc2)}
+.m .g{grid-column:1/-1;display:block;height:2px;margin-top:6px;background:var(--line);border-radius:2px;overflow:hidden;position:relative;text-decoration:none}
+.m .g u{display:block;height:100%;width:0;background:linear-gradient(90deg,rgba(220,228,236,.25),var(--acc));box-shadow:0 0 8px var(--acc2);transition:width 1.6s cubic-bezier(.2,.75,.2,1);text-decoration:none}
+.m .g.free::after{content:'';position:absolute;inset:0;width:30%;background:linear-gradient(90deg,transparent,var(--acc2),transparent);animation:gsweep 2.8s ease-in-out infinite}
+.m .up{position:absolute;right:0;top:8px;font-style:normal;font-size:11px;letter-spacing:.04em;color:var(--acc);opacity:0;transform:translateY(6px);transition:opacity .5s,transform .5s;font-variant-numeric:tabular-nums}
+.m .up.on{opacity:1;transform:none}
+#focus .steps i.pop{transform-origin:left;animation:steppop .5s cubic-bezier(.2,.8,.2,1) both}
+@keyframes gsweep{0%{transform:translateX(-100%)}100%{transform:translateX(340%)}}
+@keyframes steppop{0%{transform:scaleX(0);opacity:.2}100%{transform:none;opacity:1}}
+@media (max-width:600px){.m .up{top:2px;font-size:10px}}
+@media (prefers-reduced-motion:reduce){.m .g u,.m .up{transition:none}.m .g.free::after,#focus .steps i.pop{transform-origin:left;animation:none}}

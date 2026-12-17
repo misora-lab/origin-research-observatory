@@ -5,7 +5,7 @@ import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
-import {LIVE_BASE,fetchCSV,mergeLive} from './live.js?v=20261218b';
+import {LIVE_BASE,fetchCSV,mergeLive} from './live.js?v=20261218c';
 
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -303,11 +303,7 @@ function updateCore(){
     const arc=new THREE.Mesh(new THREE.TorusGeometry(r,.05,8,160,Math.max(.001,Math.PI*2*t.p)),glowMat(done?0xf2f6fa:0x8fb9e6,done?1.8:1.6));arc.rotation.x=Math.PI/2;arc.position.y=y;g.add(arc);
     const a=Math.PI*2*t.p;s.labels.push({pos:new THREE.Vector3(r*Math.cos(a),y,r*Math.sin(a)),html:'<b>'+esc(t.short||t.name)+'</b><small>'+t.reach+'/'+t.total+'工程</small>',id:t.id,obj:s.holo})});
   const cnt=S.lit.size;
-  s.readout?.material.map?.dispose();
   if(!s.readout){s.readout=new THREE.Mesh(new THREE.PlaneGeometry(4.2,2.3),new THREE.MeshBasicMaterial({transparent:true,toneMapped:false,depthWrite:false}));s.readout.position.set(0,4.5,0);s.scene.add(s.readout)}
-  s.readout.material.map=panelTex((c,w,h)=>{c.textAlign='center';c.fillStyle='rgba(170,185,200,1)';c.font='500 44px '+F;c.fillText('光った研究項目',w/2,80);
-    c.fillStyle='#f4f7fa';c.font='300 230px '+F;c.fillText(String(cnt),w/2,320);c.fillStyle='rgba(170,185,200,1)';c.font='400 52px '+F;c.fillText('/ '+N+' 項目',w/2,410);
-    c.font='400 34px '+F;c.fillStyle='rgba(130,145,160,1)';c.fillText('着手した研究 '+S.themes.length+' と、その上位の枝・幹・根',w/2,490)},1024,560);s.readout.material.needsUpdate=true;
   const last=S.events.at(-1);
   const scr=[
     ['研究全体',String(S.themes.length),'/ '+D.planned+' 登録テーマに着手','完了 '+S.complete],
@@ -320,15 +316,33 @@ function updateCore(){
     ['最新の記録',last?last.id:'—',last?last.title.slice(0,20):'',''],
     ['完了した研究',String(S.complete),'台帳上の完了',''],
   ];
-  s.screens.forEach((sc,i)=>{const d=scr[i];sc.material.map?.dispose();sc.material.map=panelTex((c,w,h)=>{
+  s.scr=scr;s.cnt=cnt;drawCore(s,1);
+  g.scale.set(1,.001,1);s.grow.push({o:g,d:0,all3:true});s.growStart=clock.elapsedTime;
+}
+
+/* Core panels: drawn into reused canvases so the numbers can roll like instruments (p = 0..1) */
+function paint(mesh,w,h,draw){let u=mesh.userData;if(!u.c){u.c=document.createElement('canvas');u.c.width=w;u.c.height=h;const t=new THREE.CanvasTexture(u.c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;mesh.material.map?.dispose();mesh.material.map=t;mesh.material.needsUpdate=true}
+  const g=u.c.getContext('2d');g.clearRect(0,0,w,h);g.textAlign='left';draw(g,w,h);mesh.material.map.needsUpdate=true}
+const roll=(str,p,scr)=>{const m=String(str).match(/^(\d+(?:\.\d+)?)(h?)$/);if(!m||p>=1)return str;
+  if(scr)return m[1].replace(/\d/g,()=>Math.floor(Math.random()*10))+m[2];const dec=(m[1].split('.')[1]||'').length;return (Number(m[1])*ease(p)).toFixed(dec)+m[2]};
+function drawCore(s,p,scr){const N=T.all.length;
+  paint(s.readout,1024,560,(c,w,h)=>{c.textAlign='center';c.fillStyle='rgba(170,185,200,1)';c.font='500 44px '+F;c.fillText('光った研究項目',w/2,80);
+    c.fillStyle='#f4f7fa';c.font='300 230px '+F;c.fillText(roll(String(s.cnt),p,scr),w/2,320);c.fillStyle='rgba(170,185,200,1)';c.font='400 52px '+F;c.fillText('/ '+N+' 項目',w/2,410);
+    c.font='400 34px '+F;c.fillStyle='rgba(130,145,160,1)';c.fillText('着手した研究 '+S.themes.length+' と、その上位の枝・幹・根',w/2,490)});
+  s.screens.forEach((sc,i)=>{const d=s.scr[i];paint(sc,1024,576,(c,w,h)=>{
     const gr=c.createLinearGradient(0,0,w,h);gr.addColorStop(0,'#0e2a48');gr.addColorStop(1,'#07131f');c.fillStyle=gr;c.fillRect(0,0,w,h);
     c.strokeStyle='rgba(143,185,230,.16)';c.lineWidth=1;for(let x=0;x<w;x+=48){c.beginPath();c.moveTo(x,0);c.lineTo(x,h);c.stroke()}for(let y=0;y<h;y+=48){c.beginPath();c.moveTo(0,y);c.lineTo(w,y);c.stroke()}
     c.fillStyle='rgba(190,215,240,.9)';c.font='500 40px '+F;c.fillText(d[0],48,84);
-    c.fillStyle='#eef5fc';c.font='300 '+(d[1].length>7?130:190)+'px '+F;c.fillText(d[1],44,320);
+    c.fillStyle=scr&&p<1?'#bfe0ff':'#eef5fc';c.font='300 '+(d[1].length>7?130:190)+'px '+F;c.fillText(roll(d[1],p,scr),44,320);
+    if(p<1){c.fillStyle='rgba(143,185,230,.5)';c.fillRect(48,350,(w-96)*ease(p),3)}
     c.fillStyle='rgba(170,200,230,.9)';c.font='400 40px '+F;c.fillText(d[2],48,420);c.fillText(d[3],48,480);
-    c.strokeStyle='rgba(200,225,250,.7)';c.lineWidth=3;c.strokeRect(10,10,w-20,h-20)});sc.material.needsUpdate=true});
-  g.scale.set(1,.001,1);s.grow.push({o:g,d:0,all3:true});s.growStart=clock.elapsedTime;
+    c.strokeStyle='rgba(200,225,250,.7)';c.lineWidth=3;c.strokeRect(10,10,w-20,h-20)})});
 }
+let coreAnim=0;
+function animateCore(){const s=scenes.core;if(!renderer||!s?.scr||reduce)return;const id=++coreAnim,t0=performance.now(),SCR=500,DUR=1600;let last=0;
+  const f=t=>{if(id!==coreAnim)return;if(t-last<45){requestAnimationFrame(f);return}last=t;const e=t-t0;
+    if(e<SCR)drawCore(s,0,true);else{const p=Math.min(1,(e-SCR)/DUR);drawCore(s,p,false);if(p>=1)return}requestAnimationFrame(f)};
+  requestAnimationFrame(f)}
 
 /* ---------- labels ---------- */
 const lbl=$('#labels');let lblEls=[];
@@ -354,17 +368,60 @@ function tick(){
 }
 
 /* ---------- HUD ---------- */
-function count(el,to,dec=0){
-  if(to==null){el.textContent='—';shown[el.dataset.k]=null;return}
-  const from=shown[el.dataset.k]??0;shown[el.dataset.k]=to;
-  if(reduce){el.textContent=to.toFixed(dec);return}
-  const t0=performance.now();
-  const f=t=>{const p=ease((t-t0)/900);el.textContent=(from+(to-from)*p).toLocaleString('ja-JP',{minimumFractionDigits:dec,maximumFractionDigits:dec});if(p<1&&shown[el.dataset.k]===to)requestAnimationFrame(f)};
+const fmt=(v,dec)=>v.toLocaleString('ja-JP',{minimumFractionDigits:dec,maximumFractionDigits:dec});
+function count(el,to,dec=0,o={}){
+  const k=el.dataset.k;
+  if(to==null){el.textContent='—';shown[k]=null;return}
+  const from=o.from??shown[k]??0;shown[k]=to;
+  if(reduce){el.textContent=fmt(to,dec);return}
+  const dur=o.dur||900,t0=performance.now()+(o.delay||0),scr=o.scramble||0,w=fmt(to,dec).length;
+  const f=t=>{if(shown[k]!==to)return;
+    if(t<t0){requestAnimationFrame(f);return}
+    const e=t-t0;
+    // parameter boot: digits flicker first, then roll up to the real value
+    if(e<scr){el.textContent=Array.from({length:w},(_,i)=>fmt(to,dec)[i].match(/\d/)?Math.floor(Math.random()*10):fmt(to,dec)[i]).join('');el.classList.add('scr');requestAnimationFrame(f);return}
+    el.classList.remove('scr');
+    const p=ease((e-scr)/dur);el.textContent=fmt(from+(to-from)*p,dec);
+    if(p<1)requestAnimationFrame(f);else if(o.done)o.done()};
   requestAnimationFrame(f);
+}
+/* real ratios only: no denominator -> no fill */
+function ratios(){
+  const tot=S.themes.reduce((a,t)=>a+t.total,0);
+  return {started:S.themes.length/T.leaves.length,complete:S.themes.length?S.complete/S.themes.length:0,
+    reach:tot?S.reach/tot:0,docs:S.docs?S.read/S.docs:null,nodes:null,hours:null};
+}
+function gauges(intro){
+  const r=ratios();
+  $$('.m').forEach((m,i)=>{const b=m.querySelector('b'),k=b.dataset.k;
+    let g=m.querySelector('.g');if(!g){m.insertAdjacentHTML('beforeend','<s class="g" aria-hidden="true"><u></u></s><em class="up" aria-hidden="true"></em>');g=m.querySelector('.g')}
+    const u=g.firstChild,v=r[k];g.classList.toggle('free',v==null);
+    if(intro&&!reduce){u.style.transition='none';u.style.width='0%';u.offsetWidth;u.style.transition='';u.style.transitionDelay=(i*140+520)+'ms'}else u.style.transitionDelay='0ms';
+    u.style.width=v==null?'0%':Math.max(v>0?2:0,v*100).toFixed(1)+'%';
+    const tip={started:'ツリーの葉416のうち',complete:'着手した研究のうち',reach:'着手した研究の全工程のうち',docs:'資料のうち精読'}[k];
+    g.title=v==null?'':tip+' '+(v*100).toFixed(1)+'%'});
+}
+function deltas(intro){
+  const ups=$$('.m .up');ups.forEach(u=>{u.textContent='';u.classList.remove('on')});
+  if(!S.cur)return;
+  const di0=days.indexOf(S.date);if(di0<1)return;
+  const P=stateAt(days[di0-1]);
+  const d={started:S.themes.length-P.themes.length,reach:S.reach-P.reach,nodes:S.nodes.length-P.nodes.length,hours:+(S.hours-P.hours).toFixed(1)};
+  $$('.m').forEach((m,i)=>{const k=m.querySelector('b').dataset.k,v=d[k],u=m.querySelector('.up');
+    if(!(v>0))return;u.textContent='▲ '+(k==='hours'?v.toFixed(1):v);u.title='前日の記録から';
+    setTimeout(()=>u.classList.add('on'),intro&&!reduce?i*140+1500:0)});
+}
+/* on every open (after the loading screen) and on world switch: run the instruments like a status screen */
+function intro(){
+  if(!S)return;
+  const vals={started:S.themes.length,complete:S.complete,reach:S.reach,docs:S.docs,nodes:S.nodes.length,hours:S.hours};
+  $$('.m b').forEach((el,i)=>count(el,vals[el.dataset.k],Number(el.dataset.dec||0),{from:0,delay:i*140,scramble:520,dur:1500}));
+  gauges(true);deltas(true);if(world==='core')animateCore();
+  const st=$('#focus .steps');if(st&&!reduce)[...st.children].forEach((x,i)=>{x.style.animation='none';x.offsetWidth;x.style.animation='';x.style.animationDelay=(900+i*90)+'ms';x.classList.add('pop')});
 }
 function hud(){
   const vals={started:S.themes.length,complete:S.complete,reach:S.reach,docs:S.docs,nodes:S.nodes.length,hours:S.hours};
-  $$('.m b').forEach(el=>count(el,vals[el.dataset.k],Number(el.dataset.dec||0)));
+  $$('.m b').forEach(el=>count(el,vals[el.dataset.k],Number(el.dataset.dec||0)));gauges(false);deltas(false);
   $('#startedSub').textContent='/ '+T.leaves.length+' 葉';
   $('#reachSub').textContent='工程';
   $('#docsSub').textContent=S.docs==null?'当時は未記録':'精読 '+S.read+' 件';
@@ -425,7 +482,7 @@ function setWorld(w,anim=true){if(!WORLDS[w])return;
     if(renderer){Object.values(scenes).forEach(s=>s.ctl.enabled=false);const s=scenes[w];s.ctl.enabled=true;bloom.strength=w==='origin'?.5:w==='core'?.45:.9;bloom.threshold=w==='city'?.62:.78;s.cam.position.copy(homeP(s));s.ctl.target.copy(s.home[1]);s.tween=null}
     if(S)rebuild();view='all';$('#vAll').setAttribute('aria-pressed','true');$('#vNear').setAttribute('aria-pressed','false')};
   if(!anim||reduce){go();return}
-  const st=$('#stage');st.classList.add('out');setTimeout(()=>{go();st.classList.remove('out')},380)}
+  const st=$('#stage');st.classList.add('out');setTimeout(()=>{go();st.classList.remove('out');intro()},380)}
 function stop(){if(playT){clearInterval(playT);playT=null;$('#play').textContent='▶';$('#play').setAttribute('aria-label','研究開始日から再生')}}
 function play(){if(playT){stop();return}if(di>=days.length-1)setDay(0,true);$('#play').textContent='❚❚';$('#play').setAttribute('aria-label','再生を止める');
   playT=setInterval(()=>{if(di>=days.length-1){stop();return}setDay(di+1,true)},2200)}
@@ -445,8 +502,8 @@ const boot={el:$('#boot'),t0:performance.now(),
     const all=[...this.el.querySelectorAll('.boot-steps li')],n=all.filter(x=>/ok|miss/.test(x.className)).length;
     this.el.style.setProperty('--p',(n/all.length).toFixed(3));this.el.querySelector('.boot-num').textContent=n+' / '+all.length;
     const vis=[...this.el.querySelectorAll('.bv [data-i]')];vis.forEach(v=>v.classList.toggle('on',Number(v.dataset.i)<Math.round(n/all.length*vis.length)))},
-  done(){if(!this.el)return;const wait=Math.max(0,(reduce?0:900)-(performance.now()-this.t0));
-    setTimeout(()=>{this.el.classList.add('gone');setTimeout(()=>this.el.remove(),reduce?0:900)},wait)}};
+  done(){if(!this.el){intro();return}const wait=Math.max(0,(reduce?0:900)-(performance.now()-this.t0));
+    setTimeout(()=>{this.el.classList.add('gone');intro();setTimeout(()=>this.el.remove(),reduce?0:900)},wait)}};
 const SRC=[['themes','研究台帳'],['nodes','知識倉庫'],['obl','OBL記録']];
 async function load(){
   boot.set('base','run','読み込み中');
