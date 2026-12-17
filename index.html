@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;400;500;600&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261218c">
+<link rel="stylesheet" href="style.css?v=20261218d">
 <script>try{var w=localStorage.getItem("origin.world");if(/^(city|origin|core)$/.test(w))document.documentElement.dataset.world=w}catch(e){}</script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
@@ -26,6 +26,7 @@
       <li data-s="world"><span class="t-city">都市を建てる</span><span class="t-origin">体系を組む</span><span class="t-core">計器を合わせる</span><em>待機</em></li>
     </ol>
     <div class="boot-bar"><i></i></div>
+    <div class="boot-go" hidden><button id="goSnd" class="go">観測を開始する</button><button id="goMute" class="go2">音なしで入る</button></div>
     <p class="boot-note" id="bootNote">開くたびに、研究台帳・知識倉庫・OBL記録の最新を読み込みます。</p>
   </div>
 </div>
@@ -40,7 +41,7 @@
     <button id="w-origin" data-w="origin" aria-pressed="false"><b>The Origin</b><span>知識体系</span></button>
     <button id="w-core" data-w="core" aria-pressed="false"><b>Research Core</b><span>司令室</span></button>
   </nav>
-  <div class="asof"><span id="asofLbl">読み込み中</span><strong id="asof">—</strong></div>
+  <div class="topr"><button id="snd" class="snd" aria-pressed="true" title="計器の音"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="w" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path class="x" d="M16 9l5 6M21 9l-5 6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>音</span></button><div class="asof"><span id="asofLbl">読み込み中</span><strong id="asof">—</strong></div></div>
 </header>
 
 <main>
@@ -128,6 +129,6 @@
   </div>
 </footer>
 </main>
-<script type="module" src="app.js?v=20261218c"></script>
+<script type="module" src="app.js?v=20261218d"></script>
 </body>
 </html>

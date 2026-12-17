@@ -5,7 +5,7 @@ import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
-import {LIVE_BASE,fetchCSV,mergeLive} from './live.js?v=20261218c';
+import {LIVE_BASE,fetchCSV,mergeLive} from './live.js?v=20261218d';
 
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -415,7 +415,10 @@ function deltas(intro){
 function intro(){
   if(!S)return;
   const vals={started:S.themes.length,complete:S.complete,reach:S.reach,docs:S.docs,nodes:S.nodes.length,hours:S.hours};
-  $$('.m b').forEach((el,i)=>count(el,vals[el.dataset.k],Number(el.dataset.dec||0),{from:0,delay:i*140,scramble:520,dur:1500}));
+  const vis=$$('.m b').filter(el=>el.offsetParent);
+  $$('.m b').forEach((el,i)=>count(el,vals[el.dataset.k],Number(el.dataset.dec||0),{from:0,delay:i*140,scramble:520,dur:1500,done:()=>{if(vis.includes(el))sfx.lock(i)}}));
+  if(sfx.ok()&&!reduce){sfx.chord(0);for(let t=0;t<.62;t+=.055)sfx.tick(t);sfx.rise(.52,1.5);
+    const n=$$('.m .up').filter(u=>u.textContent).length;for(let j=0;j<n;j++)sfx.up(1.6+j*.18)}
   gauges(true);deltas(true);if(world==='core')animateCore();
   const st=$('#focus .steps');if(st&&!reduce)[...st.children].forEach((x,i)=>{x.style.animation='none';x.offsetWidth;x.style.animation='';x.style.animationDelay=(900+i*90)+'ms';x.classList.add('pop')});
 }
@@ -482,7 +485,7 @@ function setWorld(w,anim=true){if(!WORLDS[w])return;
     if(renderer){Object.values(scenes).forEach(s=>s.ctl.enabled=false);const s=scenes[w];s.ctl.enabled=true;bloom.strength=w==='origin'?.5:w==='core'?.45:.9;bloom.threshold=w==='city'?.62:.78;s.cam.position.copy(homeP(s));s.ctl.target.copy(s.home[1]);s.tween=null}
     if(S)rebuild();view='all';$('#vAll').setAttribute('aria-pressed','true');$('#vNear').setAttribute('aria-pressed','false')};
   if(!anim||reduce){go();return}
-  const st=$('#stage');st.classList.add('out');setTimeout(()=>{go();st.classList.remove('out');intro()},380)}
+  const st=$('#stage');sfx.whoosh();st.classList.add('out');setTimeout(()=>{go();st.classList.remove('out');intro()},380)}
 function stop(){if(playT){clearInterval(playT);playT=null;$('#play').textContent='▶';$('#play').setAttribute('aria-label','研究開始日から再生')}}
 function play(){if(playT){stop();return}if(di>=days.length-1)setDay(0,true);$('#play').textContent='❚❚';$('#play').setAttribute('aria-label','再生を止める');
   playT=setInterval(()=>{if(di>=days.length-1){stop();return}setDay(di+1,true)},2200)}
@@ -496,14 +499,43 @@ $('#vAll').onclick=()=>setView('all');$('#vNear').onclick=()=>setView('near');
 addEventListener('keydown',e=>{if(e.target.closest('input'))return;if(e.key==='ArrowLeft')setDay(di-1);if(e.key==='ArrowRight')setDay(di+1);if(['1','2','3'].includes(e.key))setWorld(['city','origin','core'][e.key-1])});
 addEventListener('claude:export',e=>e.detail?.setRows?.('#nodes',D?D.nodes.map(n=>({ID:n.id,タイトル:n.title,層:n.layer,状態:n.status,登録日:n.date,テーマ:n.theme,リンク:n.url})):[]));
 
+
+/* ---------- sound: synthesized instrument tones (no files). Browsers only allow audio after a tap. ---------- */
+const sfx={ctx:null,master:null,
+  get on(){try{return localStorage.getItem('origin.sound')!=='off'}catch(e){return true}},
+  set on(v){try{localStorage.setItem('origin.sound',v?'on':'off')}catch(e){}if(this.master)this.master.gain.value=v?.22:0;$('#snd')?.setAttribute('aria-pressed',String(v))},
+  unlock(){if(!this.ctx){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;this.ctx=new C();this.master=this.ctx.createGain();this.master.gain.value=this.on?.22:0;
+      const comp=this.ctx.createDynamicsCompressor();this.master.connect(comp);comp.connect(this.ctx.destination)}
+    if(this.ctx.state==='suspended')this.ctx.resume()},
+  ok(){return !!this.ctx&&this.ctx.state==='running'&&this.on},
+  tone(f,t,dur,type='sine',vol=.3,f2){if(!this.ok())return;const c=this.ctx,o=c.createOscillator(),g=c.createGain(),at=c.currentTime+t;
+    o.type=type;o.frequency.setValueAtTime(f,at);if(f2)o.frequency.exponentialRampToValueAtTime(f2,at+dur);
+    g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(vol,at+.008);g.gain.exponentialRampToValueAtTime(.0001,at+dur);o.connect(g);g.connect(this.master);o.start(at);o.stop(at+dur+.05)},
+  tick(t=0){this.tone(1800+Math.random()*1400,t,.03,'square',.05)},
+  rise(t,dur){this.tone(180,t,dur,'triangle',.07,720)},
+  lock(i,t=0){const base=[523.25,587.33,659.25,783.99,880,987.77][i%6];this.tone(base*2,t,.35,'sine',.12);this.tone(base*3,t+.01,.25,'sine',.04)},
+  up(t=0){this.tone(990,t,.12,'sine',.1);this.tone(1485,t+.09,.22,'sine',.09)},
+  chord(t=0){[523.25,659.25,783.99,1046.5].forEach((f,i)=>this.tone(f,t+i*.06,1.4,'sine',.06))},
+  whoosh(){if(!this.ok())return;const c=this.ctx,n=Math.floor(c.sampleRate*.6),b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n);
+    const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=b;f.type='bandpass';f.Q.value=1.2;f.frequency.setValueAtTime(300,c.currentTime);f.frequency.exponentialRampToValueAtTime(2400,c.currentTime+.5);
+    g.gain.value=.25;s.connect(f);f.connect(g);g.connect(this.master);s.start()}
+};
+$('#snd').onclick=()=>{sfx.unlock();sfx.on=!sfx.on;if(sfx.on)setTimeout(()=>sfx.up(),60)};
+sfx.on=sfx.on;
+
 /* ---------- boot: real progress per source, world-specific loading screen ---------- */
 const boot={el:$('#boot'),t0:performance.now(),
   set(k,state,txt){const li=this.el?.querySelector('[data-s="'+k+'"]');if(!li)return;li.className=state;if(txt!=null)li.querySelector('em').textContent=txt;
     const all=[...this.el.querySelectorAll('.boot-steps li')],n=all.filter(x=>/ok|miss/.test(x.className)).length;
     this.el.style.setProperty('--p',(n/all.length).toFixed(3));this.el.querySelector('.boot-num').textContent=n+' / '+all.length;
     const vis=[...this.el.querySelectorAll('.bv [data-i]')];vis.forEach(v=>v.classList.toggle('on',Number(v.dataset.i)<Math.round(n/all.length*vis.length)))},
+  enter(){this.el.classList.add('gone');intro();setTimeout(()=>this.el.remove(),reduce?0:900)},
   done(){if(!this.el){intro();return}const wait=Math.max(0,(reduce?0:900)-(performance.now()-this.t0));
-    setTimeout(()=>{this.el.classList.add('gone');intro();setTimeout(()=>this.el.remove(),reduce?0:900)},wait)}};
+    setTimeout(()=>{
+      // sound on: wait for one tap (the browser's rule), styled as the observatory's start switch
+      if(sfx.on&&!sfx.ok()){const go=this.el.querySelector('.boot-go');go.hidden=false;this.el.classList.add('ready');$('#goSnd').focus({preventScroll:true});
+        $('#goSnd').onclick=()=>{sfx.unlock();setTimeout(()=>this.enter(),40)};$('#goMute').onclick=()=>{sfx.on=false;this.enter()};return}
+      this.enter()},wait)}};
 const SRC=[['themes','研究台帳'],['nodes','知識倉庫'],['obl','OBL記録']];
 async function load(){
   boot.set('base','run','読み込み中');
