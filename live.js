@@ -1,6 +1,6 @@
 /* Live data: reads the published minimal sheet (ORIGIN サイト連携). Falls back to data.json. */
 // Published-to-web base URL (…/spreadsheets/d/e/2PACX-…/pub). Empty = snapshot only.
-export const LIVE_BASE='';
+export const LIVE_BASE='https://docs.google.com/spreadsheets/d/e/2PACX-1vQjVF57Tz_G1JsP3x4o3-N_JH4iT1Mgzfx-2Crvkx7CURreqeBd2BNQs5q-OPJBhLAyyEVVbu9HJjSJ/pub';
 export const LIVE_GIDS={themes:0,nodes:101,obl:102};
 
 export function csvUrl(key){
